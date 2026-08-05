@@ -301,6 +301,9 @@ class GenericCollection implements ArrayAccess, IteratorAggregate, Countable
         return isset($this->data[$offset]);
     }
 
+    /**
+     * @return mixed
+     */
     #[\ReturnTypeWillChange]
     public function offsetGet($offset)
     {

@@ -95,64 +95,72 @@ class Client
                 'base_uri' => null,
                 'api_token' => null,
                 'guest_session_token' => null,
-                'http' => $http = function (OptionsResolver $optionsResolver) {
-                    $optionsResolver->setDefaults(
-                        [
-                            'client' => null,
-                            'request_factory' => null,
-                            'response_factory' => null,
-                            'stream_factory' => null,
-                            'uri_factory' => null,
-                        ]
-                    );
-                    $optionsResolver->setRequired(
-                        [
-                            'client',
-                            'request_factory',
-                            'response_factory',
-                            'stream_factory',
-                            'uri_factory'
-                        ]
-                    );
-                    $optionsResolver->setAllowedTypes('client', [ClientInterface::class, 'null']);
-                    $optionsResolver->setAllowedTypes('request_factory', [RequestFactoryInterface::class, 'null']);
-                    $optionsResolver->setAllowedTypes('response_factory', [ResponseFactoryInterface::class, 'null']);
-                    $optionsResolver->setAllowedTypes('stream_factory', [StreamFactoryInterface::class, 'null']);
-                    $optionsResolver->setAllowedTypes('uri_factory', [UriFactoryInterface::class, 'null']);
-                },
-                'hydration' => $hydration = function (OptionsResolver $optionsResolver) {
-                    $optionsResolver->setDefaults(
-                        [
-                            'event_listener_handles_hydration' => false,
-                            'only_for_specified_models' => []
-                        ]
-                    );
-                    $optionsResolver->setAllowedTypes('event_listener_handles_hydration', ['bool']);
-                    // @todo 4.1 validate these are actually models
-                    $optionsResolver->setAllowedTypes('only_for_specified_models', ['array']);
-                },
-                'event_dispatcher' => $eventDispatcher = function (OptionsResolver $optionsResolver) {
-                    $optionsResolver->setDefaults(
-                        [
-                            'adapter' => null
-                        ]
-                    );
-
-                    $optionsResolver->setRequired(['adapter']);
-                    $optionsResolver->setAllowedTypes('adapter', [EventDispatcherInterface::class]);
-                }
             ]
         );
 
-        // symfony/options-resolver 8.0 removed nested-options-via-Closure passed to setDefaults();
-        // setOptions() is the replacement, available from 7.3. The runtime guard supports older
-        // versions still allowed by composer.json; PHPStan tautology errors are silenced in
-        // phpstan-baseline.neon for both true and false outcomes (analysis runs against a single
-        // installed OptionsResolver version, but the guard is genuine across the supported range).
+        $http = function (OptionsResolver $optionsResolver) {
+            $optionsResolver->setDefaults(
+                [
+                    'client' => null,
+                    'request_factory' => null,
+                    'response_factory' => null,
+                    'stream_factory' => null,
+                    'uri_factory' => null,
+                ]
+            );
+            $optionsResolver->setRequired(
+                [
+                    'client',
+                    'request_factory',
+                    'response_factory',
+                    'stream_factory',
+                    'uri_factory'
+                ]
+            );
+            $optionsResolver->setAllowedTypes('client', [ClientInterface::class, 'null']);
+            $optionsResolver->setAllowedTypes('request_factory', [RequestFactoryInterface::class, 'null']);
+            $optionsResolver->setAllowedTypes('response_factory', [ResponseFactoryInterface::class, 'null']);
+            $optionsResolver->setAllowedTypes('stream_factory', [StreamFactoryInterface::class, 'null']);
+            $optionsResolver->setAllowedTypes('uri_factory', [UriFactoryInterface::class, 'null']);
+        };
+
+        $hydration = function (OptionsResolver $optionsResolver) {
+            $optionsResolver->setDefaults(
+                [
+                    'event_listener_handles_hydration' => false,
+                    'only_for_specified_models' => []
+                ]
+            );
+            $optionsResolver->setAllowedTypes('event_listener_handles_hydration', ['bool']);
+            // @todo 4.1 validate these are actually models
+            $optionsResolver->setAllowedTypes('only_for_specified_models', ['array']);
+        };
+
+        $eventDispatcher = function (OptionsResolver $optionsResolver) {
+            $optionsResolver->setDefaults(
+                [
+                    'adapter' => null
+                ]
+            );
+
+            $optionsResolver->setRequired(['adapter']);
+            $optionsResolver->setAllowedTypes('adapter', [EventDispatcherInterface::class]);
+        };
+
+        // Nested options must be registered via setOptions() (symfony/options-resolver 7.3+);
+        // passing the closures inside setDefaults() triggers the deprecated nested-options path.
+        // The runtime guard falls back to setDefault() on the older versions still allowed by
+        // composer.json. PHPStan tautology errors are silenced in phpstan-baseline.neon for both
+        // outcomes (analysis runs against a single installed OptionsResolver version, but the
+        // guard is genuine across the supported range).
         if (method_exists($resolver, 'setOptions')) {
             $resolver->setOptions('http', $http);
             $resolver->setOptions('hydration', $hydration);
             $resolver->setOptions('event_dispatcher', $eventDispatcher);
+        } else {
+            $resolver->setDefault('http', $http);
+            $resolver->setDefault('hydration', $hydration);
+            $resolver->setDefault('event_dispatcher', $eventDispatcher);
         }
 
         $resolver->setRequired(
